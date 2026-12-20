@@ -16,7 +16,7 @@
     '#gate input{font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--panel);color:var(--ink)}' +
     '#gate button{font:inherit;font-weight:800;padding:12px;border:0;border-radius:10px;background:var(--acc);color:var(--onacc);cursor:pointer}' +
     '#gate p{margin:0;font-size:14px;color:var(--mute);min-height:1.4em}' +
-    '.photo.on{display:flex;gap:6px}' +
+    '.fhead .photo.on{display:flex;flex-direction:row;align-items:center;gap:6px}' +
     '.photo button.pick{font:inherit;font-size:13px;background:transparent;border:1.5px dashed var(--acc);border-radius:999px;color:var(--acc);font-weight:700;cursor:pointer;padding:2px 12px;min-height:34px}' +
     '#sess{margin-top:4px}' +
     '.photo label.pick.icon{padding:2px 12px}.photo label.pick.icon svg{width:18px;height:18px}' +
