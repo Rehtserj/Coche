@@ -1,5 +1,5 @@
 // Guarda la app en el móvil para que abra sin conexión. Los datos los guarda Firebase aparte.
-const CACHE = 'coche-v1';
+const CACHE = 'coche-v2';
 const FILES = ['./', 'index.html', 'shim.js', 'firebase-config.js', 'manifest.webmanifest',
   'vendor/firebase-app-compat.js', 'vendor/firebase-auth-compat.js', 'vendor/firebase-firestore-compat.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];

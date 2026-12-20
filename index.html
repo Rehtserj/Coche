@@ -532,8 +532,8 @@ $('rs').addEventListener('change',async e=>{
     const C=(j.gastos||[]).filter(x=>ok(x.id)&&CARS.includes(x.car)&&TYPES.includes(x.type)&&/^\d{4}-\d\d-\d\d$/.test(x.date));
     if(!F.length&&!C.length){bmsg('Ese archivo no parece una copia de esta app.',1);return}
     pending={F,C};
-    bmsg('La copia tiene '+F.length+' repostajes y '+C.length+' gastos. Pulsa "Confirmar restauración" para añadirlos (lo que ya tienes no se borra).');
-    $('rsl').insertAdjacentHTML('afterend',' · <button class="lnk" id="rsok" type="button" style="color:var(--acc);font-weight:700">Confirmar restauración</button>');
+    bmsg('La copia tiene '+F.length+' repostajes y '+C.length+' gastos. Lo que ya tienes no se borra.');
+    $('bmsg').insertAdjacentHTML('beforeend',' <button class="lnk" id="rsok" type="button" style="color:var(--acc);font-weight:700">Confirmar restauración</button>');
     $('rsok').addEventListener('click',restore,{once:true});
   }catch(_){bmsg('No se pudo leer el archivo.',1)}
 });
