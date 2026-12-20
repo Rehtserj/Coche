@@ -101,6 +101,24 @@ form .r3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .kpis div{background:var(--panel);padding:8px 12px;font-size:12px;color:var(--mute)}
 .kpis b{display:block;font-size:20px;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:2px}
 .kpis small{display:block;font-size:12px}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;text-align:start}
+input::-webkit-date-and-time-value{text-align:start}
+.photo label.pick,.photo button.pick{white-space:nowrap}
+@media(max-width:600px){
+main{padding-left:8px;padding-right:8px}
+.card{padding:10px;border-radius:9px}
+h2,.fhead h2{font-size:15px}
+.fhead{flex-wrap:wrap;gap:6px}
+.photo label.pick,.photo button.pick{font-size:12px;min-height:28px;padding:2px 10px}
+input{font-size:15px;min-height:34px;padding:4px 8px}
+input[type=date]{font-size:15px}
+form .row{gap:6px;margin-bottom:6px}
+.kpis{margin-bottom:8px}
+.kpis div{padding:6px 10px;font-size:11px}
+.kpis b{font-size:17px}
+.kpis small{font-size:11px}
+.btn.main{font-size:15px}
+}
 .bars{display:grid;gap:4px}
 .bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
 .bar .t{display:flex;height:16px;background:var(--fld);border-radius:4px;overflow:hidden}

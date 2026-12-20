@@ -141,6 +141,7 @@
       var box = $(p[0]); if (!box) return;
       var label = box.querySelector('label.pick');
       label.title = 'Abrir el lector de fotos en Claude';
+      var sp = label.querySelector('span'); if (sp) sp.textContent = 'Fotos';
       label.addEventListener('click', function (e) {
         e.preventDefault();
         window.open(READER, '_blank', 'noopener');
