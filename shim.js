@@ -18,7 +18,9 @@
     '#gate p{margin:0;font-size:14px;color:var(--mute);min-height:1.4em}' +
     '.photo.on{display:flex;gap:6px}' +
     '.photo button.pick{font:inherit;font-size:13px;background:transparent;border:1.5px dashed var(--acc);border-radius:999px;color:var(--acc);font-weight:700;cursor:pointer;padding:2px 12px;min-height:34px}' +
-    '#sess{margin-top:4px}';
+    '#sess{margin-top:4px}' +
+    '.photo label.pick.icon{padding:2px 12px}.photo label.pick.icon svg{width:18px;height:18px}' +
+    '.fhead{flex-wrap:nowrap!important}.photo.on{flex:none}';
   document.head.appendChild(css);
 
   // ---------- Firebase ----------
@@ -141,7 +143,8 @@
       var box = $(p[0]); if (!box) return;
       var label = box.querySelector('label.pick');
       label.title = 'Abrir el lector de fotos en Claude';
-      var sp = label.querySelector('span'); if (sp) sp.textContent = 'Fotos';
+      var sp = label.querySelector('span'); if (sp) sp.remove();
+      label.setAttribute('aria-label', 'Fotos'); label.classList.add('icon');
       label.addEventListener('click', function (e) {
         e.preventDefault();
         window.open(READER, '_blank', 'noopener');
