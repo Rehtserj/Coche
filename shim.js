@@ -10,6 +10,7 @@
   // ---------- estilos de la pantalla de entrada y los botones de fotos ----------
   var css = document.createElement('style');
   css.textContent =
+    'html,body{overflow-x:hidden;max-width:100%;overscroll-behavior-x:none}main{overflow-x:hidden}' +
     '#gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}' +
     '#gate form{width:100%;max-width:340px;display:grid;gap:10px;text-align:center}' +
         '#gate h2{margin:0 0 6px;font-size:28px;font-weight:800;letter-spacing:-.02em}' +
