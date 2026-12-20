@@ -160,7 +160,7 @@
           var o = parsePayload(text);
           if (!o) { $(p[3]).textContent = 'No hay datos copiados del lector. Pulsa "Copiar datos" en Claude y vuelve a probar.'; return; }
           if (o.m !== p[4]) {
-            $(p[3]).textContent = o.m === 'f' ? 'Eso son datos de una factura: pégalos en Gastos del coche.' : 'Eso son datos de un repostaje: pégalos en Gasolina.';
+            $(p[3]).textContent = o.m === 'f' ? 'Eso son datos de una factura: pégalos en Gastos.' : 'Eso son datos de un repostaje: pégalos en Gasolina.';
             return;
           }
           feed(p[1], p[2], o);
