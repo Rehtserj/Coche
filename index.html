@@ -140,6 +140,7 @@ td.note{color:var(--mute);font-size:12px;text-align:start;white-space:normal}
 #status{font-size:13px;align-self:center;color:var(--mute)}
 .more{display:block;margin:12px auto 0}
 @media(prefers-reduced-motion:no-preference){.btn,.seg button{transition:background .15s}}
+@media(max-width:600px){table{font-size:12px}th,td{padding:4px 3px}td.note{font-size:11px}table:has(#rows) :is(th,td):is(:nth-child(6),:nth-child(8)),table:has(#rows2) :is(th,td):nth-child(6){display:none}}
 </style>
 </head>
 <body>
