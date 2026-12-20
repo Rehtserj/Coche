@@ -9,8 +9,8 @@ out, n = re.subn(r'<script type="module">const h=self\.claude\?\.hot.*?</script>
 assert n == 1, 'hot script not found'
 # 2) cabecera de app instalable + Firebase + puente
 head = '''<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192-teja.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-teja.png">
 <meta name="theme-color" content="#b4532f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">

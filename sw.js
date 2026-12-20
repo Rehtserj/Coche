@@ -1,8 +1,8 @@
 // Guarda la app en el móvil para que abra sin conexión. Los datos los guarda Firebase aparte.
-const CACHE = 'coche-v3';
+const CACHE = 'coche-v4';
 const FILES = ['./', 'index.html', 'shim.js', 'firebase-config.js', 'manifest.webmanifest',
   'vendor/firebase-app-compat.js', 'vendor/firebase-auth-compat.js', 'vendor/firebase-firestore-compat.js',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+  'icons/icon-192-teja.png', 'icons/icon-512-teja.png', 'icons/apple-touch-icon-teja.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
