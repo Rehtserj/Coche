@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Coche</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#b4532f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Coche">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="shim.js"></script>
+<meta name="claude:search" content="App para apuntar repostajes de gasolina y otros gastos de dos coches (revisiones, ITV, ruedas, limpieza, reparaciones): fecha, kilómetros, litros e importe, a mano o leyendo fotos del ticket de gasolina. Calcula el consumo, el precio por litro y el coste total por coche, avisa de próximas fechas como la ITV y muestra el historial. Parecida a un cuaderno de repostajes o a apps de control de combustible.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#6d6760,#a39c93);--rule:light-dark(#d6d1ca,#38332e);--acc:light-dark(#b4532f,#d0704c);--onacc:#fff;--acc2:light-dark(#e8bba6,#a96a52);--fld:light-dark(#f4f2ef,#2b2724)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+main{max-width:1100px;margin:0 auto;padding:12px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+h1{font-size:clamp(24px,4vw,32px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+h2{font-size:16px;margin:0 0 8px;line-height:1.2}
+.seg{display:flex;background:var(--panel);border:1px solid var(--rule);border-radius:999px;padding:4px;gap:4px}
+.seg button{border:0;background:none;color:var(--ink);font:inherit;font-weight:700;padding:0 16px;min-height:36px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--onacc)}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:10px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:10px;padding:14px;border:1px solid var(--rule)}
+form .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:8px}
+label{display:block;font-size:13px;color:var(--mute);font-weight:500}
+input{display:block;width:100%;margin-top:4px;font:inherit;font-size:17px;font-weight:700;color:var(--ink);background:var(--fld);border:2px solid transparent;border-radius:8px;padding:6px 10px;min-height:40px}
+input[type=date]{font-size:16px}
+#note{font-size:15px;font-weight:400}
+input:focus{outline:none;border-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hint{font-size:12px;color:var(--mute);margin-top:2px;min-height:1.2em}
+.live{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:5px 0;margin:2px 0 8px}
+.live div{font-size:11px;color:var(--mute)}
+.live b{display:block;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:700;min-height:42px;border-radius:8px;border:0;padding:0 16px;cursor:pointer;background:var(--fld);color:var(--ink)}
+.btn.main{background:var(--acc);color:var(--onacc);flex:1;font-size:16px}
+.btn.danger{color:var(--acc)}
+.btn:disabled{opacity:.5;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 6px}
+.chips button{font:inherit;font-size:13px;font-weight:600;min-height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--rule);background:var(--fld);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.vsel{position:relative;margin-inline-end:auto}
+h1 button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:2px 4px;margin-inline-start:-4px}
+h1 button:focus-visible{outline:3px solid var(--acc)}
+h1 button svg{color:var(--acc)}
+.menu{position:absolute;top:100%;left:0;z-index:5;margin-top:4px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;box-shadow:0 8px 24px rgb(0 0 0/.15);padding:4px;min-width:200px}
+.ic{width:1em;height:1em;flex:none}
+#h1i{display:inline-flex;color:var(--acc)}
+#h1i .ic{width:1.3em;height:1.3em}
+.menu .ic{color:var(--acc);margin-inline-end:10px;vertical-align:-7px;width:28px;height:28px}
+.menu button{display:block;width:100%;text-align:start;font:inherit;font-size:16px;font-weight:600;background:none;border:0;color:var(--ink);padding:10px 12px;border-radius:8px;cursor:pointer;min-height:44px}
+.menu button:hover,.menu button[aria-current=true]{background:var(--fld)}
+.menu button[aria-current=true]{color:var(--acc)}
+.dett{font:inherit;font-size:13px;font-weight:600;background:none;border:0;color:var(--acc);padding:4px 0;margin:-2px 0 4px;cursor:pointer;min-height:28px}
+#avisos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#avisos:empty{display:none}
+#avisos span{background:var(--panel);border:1px solid var(--rule);border-radius:999px;padding:4px 12px;font-size:13px}
+#avisos span b{font-weight:700}
+#avisos span.due{border-color:var(--acc);color:var(--acc)}
+select{font:inherit;font-size:14px;min-height:34px;border-radius:8px;border:1px solid var(--rule);background:var(--fld);color:var(--ink);padding:0 8px}
+#bkr{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:999px;border:1px solid var(--rule);background:var(--panel);color:var(--acc);cursor:pointer}
+footer.flash{animation:fl 2s}
+@keyframes fl{0%,40%{background:color-mix(in srgb,var(--acc) 18%,transparent)}100%{background:transparent}}
+@media(prefers-reduced-motion:reduce){footer.flash{animation:none}}
+footer{margin:24px 0 8px;border-radius:8px;padding-top:10px;border-top:1px solid var(--rule);font-size:12px;color:var(--mute);text-align:center}
+.lnk{display:inline-block;font:inherit;background:none;border:0;padding:4px 2px;color:var(--mute);text-decoration:underline;cursor:pointer;position:relative}
+.lnk:hover{color:var(--ink)}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.fhead h2{margin:0}
+form .r3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.photo{display:none}
+.photo.on{display:block}
+.thumbs:empty,#pmsg:empty{display:none}
+.photo label.pick{display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;border:1.5px dashed var(--acc);border-radius:999px;color:var(--acc);font-weight:700;font-size:14px;cursor:pointer;padding:2px 12px;text-align:center;font-size:13px}
+.photo label.pick:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.photo input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.thumbs{display:flex;gap:6px;margin:0 0 6px;flex-wrap:wrap}
+.thumbs img{width:36px;height:36px;object-fit:cover;border-radius:8px}
+#pmsg,.pm{font-size:12px;color:var(--mute);margin:0 0 8px}
+.pm:empty{display:none}
+#msg{min-height:1.3em;margin-top:6px;font-size:14px;font-weight:500}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border-radius:10px;overflow:hidden;border:1px solid var(--rule);margin-bottom:10px}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpis div{background:var(--panel);padding:8px 12px;font-size:12px;color:var(--mute)}
+.kpis b{display:block;font-size:20px;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:2px}
+.kpis small{display:block;font-size:12px}
+.bars{display:grid;gap:4px}
+.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
+.bar .t{display:flex;height:16px;background:var(--fld);border-radius:4px;overflow:hidden}
+.bar .t span{display:block;height:100%}
+.bar .v{text-align:end;font-weight:700}
+.y{background:var(--acc)}.c{background:var(--acc2)}
+.key{display:flex;gap:14px;font-size:13px;color:var(--mute);margin:-4px 0 8px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th{text-align:start;font-size:12px;color:var(--mute);font-weight:500;padding:4px 6px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{text-align:start;padding:5px 6px;border-bottom:1px solid var(--rule);white-space:nowrap}
+th:first-child,td:first-child{text-align:start}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--fld)}
+tr.sel{background:var(--fld);box-shadow:inset 3px 0 var(--acc)}
+td.note{color:var(--mute);font-size:12px;text-align:start;white-space:normal}
+.hi{color:var(--acc);font-weight:700}
+.tools{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.tools .btn{min-height:34px;font-size:13px;padding:0 12px}
+#status{font-size:13px;align-self:center;color:var(--mute)}
+.more{display:block;margin:12px auto 0}
+@media(prefers-reduced-motion:no-preference){.btn,.seg button{transition:background .15s}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="vsel">
+    <h1><button type="button" id="h1" aria-haspopup="true" aria-expanded="false"><span id="h1i"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M5.5 2h7A2.5 2.5 0 0 1 15 4.5V20h.5a1 1 0 0 1 0 2h-13a1 1 0 0 1 0-2H3V4.5A2.5 2.5 0 0 1 5.5 2zM6 5.5v4.5h6V5.5z"/><path d="M15 9.5h1.5a1.5 1.5 0 0 1 1.5 1.5v5.5a1.75 1.75 0 0 0 3.5 0V8.2L18.5 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="h1t">Gasolina</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h1>
+    <div class="menu" id="vmenu" hidden>
+      <button type="button" data-v="gasolina"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M5.5 2h7A2.5 2.5 0 0 1 15 4.5V20h.5a1 1 0 0 1 0 2h-13a1 1 0 0 1 0-2H3V4.5A2.5 2.5 0 0 1 5.5 2zM6 5.5v4.5h6V5.5z"/><path d="M15 9.5h1.5a1.5 1.5 0 0 1 1.5 1.5v5.5a1.75 1.75 0 0 0 3.5 0V8.2L18.5 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Gasolina</button>
+      <button type="button" data-v="gastos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></svg>Gastos del coche</button>
+    </div>
+  </div>
+  <button type="button" id="bkr" hidden title="Toca hacer copia de seguridad" aria-label="Toca hacer copia de seguridad"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg></button>
+  <div class="seg" role="group" aria-label="Coche" id="cars">
+    <button type="button" data-car="Yaris" aria-pressed="true">YARIS</button>
+    <button type="button" data-car="Corsa" aria-pressed="false">CORSA</button>
+  </div>
+</header>
+
+<div id="avisos" aria-label="Próximos avisos"></div>
+
+<div id="vgas">
+<div class="kpis" id="kpis"></div>
+
+<div class="grid">
+  <section class="card">
+    <div class="fhead"><h2 id="ftitle">Nuevo repostaje · Yaris</h2>
+    <div class="photo" id="photo">
+      <label class="pick" title="Rellenar con fotos del cuentakilómetros y el ticket"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg><span>Fotos: Km + Ticket</span><input type="file" id="pics" accept="image/*" multiple></label>
+    </div></div>
+    <div class="thumbs" id="thumbs"></div>
+    <div id="pmsg"></div>
+    <form id="f" autocomplete="off">
+      <div class="row r3">
+        <label>Km<input id="km" inputmode="numeric" placeholder="0"></label>
+        <label>Litros<input id="lit" inputmode="decimal" placeholder="0,00"></label>
+        <label>Importe €<input id="eur" inputmode="decimal" placeholder="0,00"></label>
+      </div>
+      <div class="hint" id="kmh" style="margin:-4px 0 6px"></div>
+      <div class="row">
+        <label>Fecha<input id="date" type="date"></label>
+        <label>Nota<input id="note" placeholder="Opcional"></label>
+      </div>
+      <div class="live">
+        <div>Precio<b id="lp">–</b></div>
+        <div>Recorridos<b id="lk">–</b></div>
+        <div>Consumo<b id="lc">–</b></div>
+      </div>
+      <div class="btns">
+        <button class="btn main" id="save" type="submit">Guardar repostaje</button>
+        <button class="btn" id="cancel" type="button" hidden>Cancelar</button>
+        <button class="btn danger" id="del" type="button" hidden>Borrar</button>
+      </div>
+      <div id="msg" role="status"></div>
+    </form>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>Gasto por mes, ambos coches</h2>
+      <div class="key"><span><i class="y"></i>YARIS</span><span><i class="c"></i>CORSA</span></div>
+      <div class="bars" id="bars"></div>
+    </div>
+  </section>
+</div>
+
+<section class="card" style="margin-top:10px">
+  <div class="tools">
+    <h2 style="margin:0" id="htitle">Historial · Yaris</h2>
+    <div class="btns"><span id="status">Cargando datos…</span></div>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Fecha</th><th>Km</th><th>Litros</th><th>Importe</th><th>€/l</th><th>Km rec.</th><th>l/100km</th><th>Nota</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <button class="btn more" id="more" type="button" hidden>Ver más</button>
+</section>
+</div>
+
+<div id="vcost" hidden>
+<div class="kpis" id="kpis2" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+
+<div class="grid">
+  <section class="card">
+    <div class="fhead"><h2 id="ftitle2">Nuevo gasto · Yaris</h2>
+    <div class="photo" id="photo2">
+      <label class="pick" title="Rellenar con la foto de la factura"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg><span>Fotos: Factura</span><input type="file" id="pics2" accept="image/*" multiple></label>
+    </div></div>
+    <div class="thumbs" id="thumbs2"></div>
+    <div id="pmsg2" class="pm"></div>
+    <form id="f2" autocomplete="off">
+      <div class="chips" id="types" role="group" aria-label="Tipo de gasto"></div>
+      <button type="button" class="dett" id="dett" hidden aria-expanded="false">+ Detalles</button>
+      <label id="detw" hidden style="margin-bottom:8px"><span id="detl">¿Qué se ha hecho?</span><input id="det" placeholder="Ej.: cambio de aceite, taller Pérez…"></label>
+      <div class="row r3">
+        <label>Importe €<input id="ceur" inputmode="decimal" placeholder="0,00"></label>
+        <label>Km<input id="ckm" inputmode="numeric" placeholder="Opcional"></label>
+        <label>Fecha<input id="cdate" type="date"></label>
+      </div>
+      <div class="row">
+        <label>Próximo aviso<input id="cnext" type="date"></label>
+        <label>Nota<input id="cnote" placeholder="Opcional"></label>
+      </div>
+      <div class="btns">
+        <button class="btn main" id="save2" type="submit">Guardar gasto</button>
+        <button class="btn" id="cancel2" type="button" hidden>Cancelar</button>
+        <button class="btn danger" id="del2" type="button" hidden>Borrar</button>
+      </div>
+      <div id="msg2" role="status"></div>
+    </form>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2 id="btitle2">Gasto por tipo</h2>
+      <div class="bars" id="bars2"></div>
+    </div>
+  </section>
+</div>
+
+<section class="card" style="margin-top:10px">
+  <div class="tools">
+    <h2 style="margin:0" id="htitle2">Historial de gastos · Yaris</h2>
+    <div class="btns"><select id="tfilter" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option></select></div>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Fecha</th><th>Tipo</th><th>Importe</th><th>Km</th><th>Próx. aviso</th><th>Nota</th></tr></thead>
+      <tbody id="rows2"></tbody>
+    </table>
+  </div>
+  <button class="btn more" id="more2" type="button" hidden>Ver más</button>
+</section>
+</div>
+
+<footer id="backup">
+  <div style="white-space:nowrap;overflow-x:auto"><span class="ft">Copia de seguridad:</span>
+  <button class="lnk" id="bk" type="button">Descargar</button> ·
+  <button class="lnk" id="xl" type="button">Exportar a Excel</button> ·
+  <label class="lnk" id="rsl">Restaurar<input type="file" id="rs" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
+  <div id="bmsg" role="status">Incluye toda la app: gasolina y gastos de los dos coches.</div>
+</footer>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const CARS=['Yaris','Corsa'];
+const nf=(d)=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const f0=nf(0),f2=nf(2),f1=nf(1),f3=nf(3);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=s=>{s=String(s??'').trim().replace(/\s/g,'');if(!s)return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=Number(s);return isFinite(n)?n:NaN};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fdate=s=>{const[y,m,d]=s.split('-');return d+'/'+m+'/'+y.slice(2)};
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+
+let car='Yaris';try{const c=localStorage.getItem('gas-car');if(CARS.includes(c))car=c}catch(e){}
+let all=[],db=null,editing=null,shown=10,shown2=10,loaded=false;
+const TYPES=['Revisión','ITV','Limpieza','Ruedas','Reparación','Seguro','Otros'];
+const NEEDDET=TYPES,KEYDET=['Reparación','Otros'];
+let detOpen=false,costs=[],editing2=null,ctype='Revisión',view=location.hash==='#gastos'?'gastos':'gasolina';
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const days=s=>Math.round((pd(s)-pd(today()))/864e5);
+
+
+// derived rows for one car, sorted by km asc
+function derive(c){
+  const r=all.filter(x=>x.car===c).sort((a,b)=>a.km-b.km||a.date.localeCompare(b.date));
+  let prev=null;
+  return r.map(x=>{const o={...x,dk:prev?x.km-prev.km:null};o.ppl=x.litres&&x.total?x.total/x.litres:null;o.l100=o.dk>0&&x.litres?x.litres/o.dk*100:null;prev=x;return o});
+}
+
+function render(){
+  document.querySelectorAll('#cars button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.car===car));
+  $('ftitle').textContent=(editing?'Editar repostaje · ':'Nuevo repostaje · ')+car.toUpperCase();
+  $('htitle').textContent='Historial · '+car.toUpperCase();
+  const d=derive(car);
+  const last=d[d.length-1];
+  $('kmh').textContent=last?'Último: '+f0.format(last.km)+' km ('+fdate(last.date)+')':'';
+  // KPIs
+  const now=today(),ym=now.slice(0,7),yr=now.slice(0,4);
+  const valid=d.filter(x=>x.l100!=null&&x.l100<20);
+  const recent=valid.slice(-10);
+  const avg=a=>{const L=a.reduce((s,x)=>s+x.litres,0),K=a.reduce((s,x)=>s+x.dk,0);return K?L/K*100:null};
+  const sum=(a)=>a.reduce((s,x)=>s+(x.total||0),0);
+  const month=sum(d.filter(x=>x.date.startsWith(ym))),year=sum(d.filter(x=>x.date.startsWith(yr)));
+  const kmYear=(()=>{const a=d.filter(x=>x.date.startsWith(yr)&&x.dk);return a.reduce((s,x)=>s+x.dk,0)})();
+  const lastP=[...d].reverse().find(x=>x.ppl);
+  const ePer100=(()=>{const a=d.filter(x=>x.dk>0&&x.total);const K=a.reduce((s,x)=>s+x.dk,0);return K?sum(a)/K*100:null})();
+  const k=[
+    ['Consumo medio',avg(recent),v=>f1.format(v)+' l','últimos 10 repostajes'],
+    ['Gasto este mes',month,v=>f2.format(v)+' €',MES[+ym.slice(5)-1]+' '+yr],
+    ['Último €/litro',lastP?.ppl,v=>f3.format(v)+' €',ePer100!=null?f2.format(ePer100)+' € cada 100 km':''],
+    ['Km en '+yr,kmYear,v=>f0.format(v)+' km',f0.format(year)+' € gastados']
+  ];
+  $('kpis').innerHTML=k.map(([l,v,fm,s])=>`<div>${l}<b>${v!=null&&isFinite(v)?fm(v):'–'}</b><small>${esc(s)}</small></div>`).join('');
+  // monthly bars, last 12 months, both cars
+  const months=[];const t=new Date();
+  for(let i=11;i>=0;i--){const m=new Date(t.getFullYear(),t.getMonth()-i,1);months.push(m.getFullYear()+'-'+String(m.getMonth()+1).padStart(2,'0'))}
+  const tot=months.map(m=>{const y=sum(all.filter(x=>x.car==='Yaris'&&x.date.startsWith(m))),c=sum(all.filter(x=>x.car==='Corsa'&&x.date.startsWith(m)));return{m,y,c}});
+  const mx=Math.max(1,...tot.map(x=>x.y+x.c));
+  $('bars').innerHTML=tot.map(x=>`<div class="bar"><span>${MES[+x.m.slice(5)-1]} ${x.m.slice(2,4)}</span><div class="t"><span class="y" style="width:${x.y/mx*100}%" title="YARIS ${f2.format(x.y)} €"></span><span class="c" style="width:${x.c/mx*100}%" title="CORSA ${f2.format(x.c)} €"></span></div><span class="v">${x.y+x.c?f0.format(x.y+x.c)+' €':''}</span></div>`).join('');
+  // table
+  const rows=[...d].reverse();
+  const avgAll=avg(valid);
+  $('rows').innerHTML=rows.slice(0,shown).map(x=>`<tr data-id="${esc(x.id)}" class="${editing===x.id?'sel':''}"><td>${fdate(x.date)}</td><td>${f0.format(x.km)}</td><td>${x.litres!=null?f2.format(x.litres):'–'}</td><td>${x.total!=null?f2.format(x.total)+' €':'–'}</td><td>${x.ppl?f3.format(x.ppl):'–'}</td><td>${x.dk!=null?f0.format(x.dk):'–'}</td><td class="${x.l100&&avgAll&&x.l100>avgAll*1.25&&x.l100<20?'hi':''}">${x.l100?f1.format(x.l100):'–'}</td><td class="note">${esc(x.note)}</td></tr>`).join('')||`<tr><td colspan="8" class="note">${loaded?'Aún no hay repostajes de este coche.':'Cargando…'}</td></tr>`;
+  $('more').hidden=rows.length<=shown;
+  live();
+  renderCosts();
+}
+
+function setView(v){view=v;document.querySelectorAll('#vmenu button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));$('vgas').hidden=v!=='gasolina';$('vcost').hidden=v!=='gastos';$('h1t').textContent=v==='gastos'?'Gastos del coche':'Gasolina';$('h1i').innerHTML=$('vmenu').querySelector(`[data-v=${v}] svg`).outerHTML}
+function menu(o){$('vmenu').hidden=!o;$('h1').setAttribute('aria-expanded',o)}
+
+function renderCosts(){
+  $('ftitle2').textContent=(editing2?'Editar gasto · ':'Nuevo gasto · ')+car.toUpperCase();
+  $('htitle2').textContent='Historial de gastos · '+car.toUpperCase();
+  $('types').innerHTML=TYPES.map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===ctype}">${t}</button>`).join('');
+  const nd=NEEDDET.includes(ctype),open=nd&&(detOpen||!!$('det').value);$('dett').hidden=!nd;$('dett').textContent=open?'− Quitar detalles':'+ Detalles';$('dett').setAttribute('aria-expanded',open);$('detw').hidden=!open;$('detl').textContent=ctype==='Reparación'?'¿Qué se ha reparado?':ctype==='Otros'?'¿Qué es?':'Detalle';
+  // avisos: latest record per car+type with a next date
+  const latest={};
+  for(const x of [...costs].sort((a,b)=>a.date.localeCompare(b.date))){const k=x.car+'|'+x.type+(KEYDET.includes(x.type)?'|'+x.detail:'');latest[k]=x}
+  const av=Object.values(latest).filter(x=>x.next).map(x=>({...x,dd:days(x.next)})).filter(x=>x.dd<=30).sort((a,b)=>a.dd-b.dd);
+  $('avisos').innerHTML=av.map(x=>`<span><b>${esc(x.type==='Otros'||x.type==='Reparación'?x.detail||x.type:x.type)} ${esc(x.car.toUpperCase())}</b> · ${x.dd<0?'vencido hace '+(-x.dd)+' días':x.dd===0?'hoy':x.dd===1?'mañana':'en '+x.dd+' días'} (${fdate(x.next)})</span>`).join('');
+  // kpis
+  const yr=today().slice(0,4),mine=costs.filter(x=>x.car===car),cy=mine.filter(x=>x.date.startsWith(yr));
+  const maint=cy.reduce((s,x)=>s+(x.total||0),0),mo=new Date().getMonth()+1,ym=today().slice(0,7);
+  const cm=mine.filter(x=>x.date.startsWith(ym)).reduce((s,x)=>s+(x.total||0),0);
+  const k=[
+    ['Gasto este mes',cm,v=>f2.format(v)+' €',MES[+ym.slice(5)-1]+' '+yr],
+    ['Gastos en '+yr,maint,v=>f0.format(v)+' €',cy.length+(cy.length===1?' gasto':' gastos')+' · '+f0.format(maint/mo)+' €/mes'],
+  ];
+  $('kpis2').innerHTML=k.map(([l,v,fm,s])=>`<div>${l}<b>${v!=null&&isFinite(v)?fm(v):'–'}</b><small>${esc(s)}</small></div>`).join('');
+  // bars by type this year
+  $('btitle2').textContent='Gasto por tipo en '+yr+' · '+car.toUpperCase();
+  const bt=TYPES.map(t=>({t,v:cy.filter(x=>x.type===t).reduce((s,x)=>s+(x.total||0),0)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  const mx=Math.max(1,...bt.map(x=>x.v));
+  $('bars2').innerHTML=bt.map(x=>`<div class="bar" style="grid-template-columns:6.5em minmax(0,1fr) 4.5em"><span>${x.t}</span><div class="t"><span class="y" style="width:${x.v/mx*100}%"></span></div><span class="v">${f0.format(x.v)} €</span></div>`).join('')||'<div class="hint">Aún no hay gastos este año.</div>';
+  // filter options + table
+  const sel=$('tfilter'),fv=sel.value;
+  if(sel.options.length===1)sel.insertAdjacentHTML('beforeend',TYPES.map(t=>`<option>${t}</option>`).join(''));
+  const rows=mine.filter(x=>!fv||x.type===fv).sort((a,b)=>b.date.localeCompare(a.date));
+  $('more2').hidden=rows.length<=shown2;
+  $('rows2').innerHTML=rows.slice(0,shown2).map(x=>`<tr data-id="${esc(x.id)}" class="${editing2===x.id?'sel':''}"><td>${fdate(x.date)}</td><td style="text-align:start;white-space:normal">${esc(x.type)}${x.detail?' · '+esc(x.detail):''}</td><td>${x.total!=null?f2.format(x.total)+' €':'–'}</td><td>${x.km?f0.format(x.km):'–'}</td><td>${x.next?fdate(x.next):'–'}</td><td class="note">${esc(x.note)}</td></tr>`).join('')||`<tr><td colspan="6" class="note">Aún no hay gastos${fv?' de este tipo':''} para este coche.</td></tr>`;
+}
+
+function resetForm2(){editing2=null;detOpen=false;$('thumbs2').innerHTML='';$('pmsg2').textContent='';$('f2').reset();$('cdate').value=today();ctype='Revisión';$('save2').textContent='Guardar gasto';$('cancel2').hidden=$('del2').hidden=true;$('del2').textContent='Borrar';delete $('del2').dataset.arm}
+function say2(t,bad){$('msg2').textContent=t;$('msg2').style.color=bad?'var(--acc)':'var(--mute)'}
+
+function live(){
+  const d=derive(car).filter(x=>x.id!==editing);
+  const km=num($('km').value),l=num($('lit').value),e=num($('eur').value);
+  const prev=km?[...d].reverse().find(x=>x.km<km):null;
+  $('lp').textContent=l&&e?f3.format(e/l)+' €/l':'–';
+  const dk=prev&&km?km-prev.km:null;
+  $('lk').textContent=dk?f0.format(dk)+' km':'–';
+  $('lc').textContent=dk&&l?f1.format(l/dk*100)+' l/100':'–';
+}
+
+function resetForm(){editing=null;$('f').reset();$('date').value=today();$('save').textContent='Guardar repostaje';$('cancel').hidden=$('del').hidden=true;$('del').textContent='Borrar';delete $('del').dataset.arm}
+
+function say(t,bad){$('msg').textContent=t;$('msg').style.color=bad?'var(--acc)':'var(--mute)'}
+
+$('cars').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;car=b.dataset.car;try{localStorage.setItem('gas-car',car)}catch(_){}if(editing)resetForm();if(editing2)resetForm2();shown=10;shown2=10;say('');say2('');render()});
+$('h1').addEventListener('click',e=>{e.stopPropagation();menu($('vmenu').hidden);if(!$('vmenu').hidden)$('vmenu').querySelector('[aria-current=true]')?.focus()});
+$('vmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setView(b.dataset.v);menu(false);$('h1').focus();try{history.replaceState(null,'','#'+b.dataset.v)}catch(_){}});
+document.addEventListener('click',e=>{if(!e.target.closest('.vsel'))menu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('vmenu').hidden){menu(false);$('h1').focus()}});
+addEventListener('hashchange',()=>setView(location.hash==='#gastos'?'gastos':'gasolina'));
+['km','lit','eur'].forEach(i=>$(i).addEventListener('input',live));
+
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!db){say('Sin conexión con el almacén de datos: no se puede guardar ahora.',1);return}
+  const km=num($('km').value),l=num($('lit').value),t=num($('eur').value),date=$('date').value||today();
+  if(!km||isNaN(km)||km<0){say('Pon los kilómetros del cuentakilómetros.',1);$('km').focus();return}
+  if(isNaN(l)||isNaN(t)){say('Revisa litros e importe: solo números.',1);return}
+  const rec={car,date,km:Math.round(km),litres:l==null?null:Math.round(l*100)/100,total:t==null?null:Math.round(t*100)/100,note:$('note').value.trim(),ts:Date.now()};
+  $('save').disabled=true;
+  try{
+    if(editing){await db.collection('fills').doc(editing).set(rec);say('Cambios guardados.')}
+    else{await db.collection('fills').add(rec);say('Guardado: '+f0.format(rec.km)+' km'+(rec.total!=null?', '+f2.format(rec.total)+' €':'')+'.')}
+    resetForm();render();
+  }catch(err){say(err?.code==='invalid_argument'?'No tienes permiso para guardar en esta app.':'No se pudo guardar. Inténtalo de nuevo.',1)}
+  finally{$('save').disabled=false}
+});
+
+$('rows').addEventListener('click',e=>{
+  const tr=e.target.closest('tr[data-id]');if(!tr)return;
+  const x=all.find(r=>r.id===tr.dataset.id);if(!x)return;
+  editing=x.id;$('km').value=x.km;$('date').value=x.date;$('lit').value=x.litres!=null?String(x.litres).replace('.',','):'';$('eur').value=x.total!=null?String(x.total).replace('.',','):'';$('note').value=x.note||'';
+  $('save').textContent='Guardar cambios';$('cancel').hidden=$('del').hidden=false;say('');render();
+  $('f').scrollIntoView({behavior:'smooth',block:'start'});
+});
+$('cancel').addEventListener('click',()=>{resetForm();say('');render()});
+$('del').addEventListener('click',async()=>{
+  const b=$('del');
+  if(!b.dataset.arm){b.dataset.arm=1;b.textContent='¿Seguro? Pulsa otra vez';return}
+  try{await db.collection('fills').doc(editing).delete();resetForm();say('Repostaje borrado.');render()}catch(_){say('No se pudo borrar.',1)}
+});
+$('more').addEventListener('click',()=>{shown+=10;render()});
+
+function csv(){
+  const h='Coche;Fecha;Km;Litros;Importe;€/l;Km recorridos;l/100km;Nota';
+  const L=CARS.flatMap(c=>derive(c).map(x=>[c,x.date,x.km,x.litres!=null?f2.format(x.litres):'',x.total!=null?f2.format(x.total):'',x.ppl?f3.format(x.ppl):'',x.dk??'',x.l100?f2.format(x.l100):'','"'+String(x.note||'').replace(/"/g,'""')+'"'].join(';')));
+  return [h,...L].join('\n');
+}
+let dls=null;
+
+let sample=null,maxImg=4;
+$('pics').addEventListener('change',async e=>{
+  let files=[...e.target.files];e.target.value='';
+  if(!files.length||!sample)return;
+  if(files.length>maxImg){files=files.slice(0,maxImg)}
+  $('thumbs').innerHTML='';
+  for(const f of files){const im=new Image();im.alt='';im.src=URL.createObjectURL(f);$('thumbs').append(im)}
+  const d=derive(car),last=d[d.length-1];
+  $('pmsg').textContent='Leyendo las fotos… puede tardar unos segundos.';
+  const prompt=`Estas fotos son de un repostaje de gasolina de un coche (${car}). Puede haber una foto del cuentakilómetros (odómetro) del salpicadero y/o una foto del ticket de la gasolinera.
+Extrae:
+- km: lectura TOTAL del cuentakilómetros (no el parcial/trip). ${last?'La última lectura registrada de este coche fue '+last.km+' km, así que debería ser algo mayor.':''}
+- litros: litros repostados según el ticket.
+- importe: importe total pagado en euros según el ticket.
+- precio_litro: precio por litro en el ticket, si aparece.
+- fecha: fecha del ticket en formato AAAA-MM-DD.
+Responde solo con JSON así: {"km":123456,"litros":28.5,"importe":45.1,"precio_litro":1.582,"fecha":"2026-12-19"}. Usa null en lo que no se vea con claridad. Números con punto decimal.`;
+  try{
+    const r=await sample.json(prompt,{images:files,cache:false});
+    const n=v=>{const x=typeof v==='number'?v:num(v);return x!=null&&isFinite(x)&&x>0?x:null};
+    let km=n(r?.km),l=n(r?.litros),t=n(r?.importe),pp=n(r?.precio_litro);
+    if(!l&&t&&pp)l=Math.round(t/pp*100)/100;
+    if(!t&&l&&pp)t=Math.round(l*pp*100)/100;
+    const got=[];
+    if(km){$('km').value=Math.round(km);got.push('km')}
+    if(l){$('lit').value=String(l).replace('.',',');got.push('litros')}
+    if(t){$('eur').value=String(t).replace('.',',');got.push('importe')}
+    if(typeof r?.fecha==='string'&&/^\d{4}-\d\d-\d\d$/.test(r.fecha)){$('date').value=r.fecha;got.push('fecha')}
+    live();
+    let w='';if(km&&last&&km<=last.km)w=' Ojo: los km son menores que el último registro, revísalos.';
+    $('pmsg').textContent=(got.length?'He rellenado: '+got.join(', ')+'. Revisa y pulsa Guardar.':'No he podido leer los datos. Prueba con fotos más nítidas.')+w;
+  }catch(err){
+    const c=err?.code;
+    $('pmsg').textContent=c==='not_granted'||c==='sampling_disabled'?'No se ha permitido leer fotos en esta app.':c==='rate_limited'?'Demasiadas lecturas seguidas. Prueba en un rato.':c==='image_rejected'?'Esa foto no se puede leer. Prueba con otra (JPG o PNG).':'No he podido leer las fotos. Inténtalo otra vez.';
+    if(c==='not_granted'||c==='sampling_disabled')$('photo').classList.remove('on');
+  }
+});
+
+$('types').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ctype=b.dataset.t;renderCosts()});
+$('dett').addEventListener('click',()=>{const o=!$('detw').hidden;if(o){detOpen=false;$('det').value=''}else detOpen=true;renderCosts();if(!o)$('det').focus()});
+$('tfilter').addEventListener('change',()=>{shown2=10;renderCosts()});
+$('more2').addEventListener('click',()=>{shown2+=10;renderCosts()});
+$('f2').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!db){say2('Sin conexión con el almacén de datos: no se puede guardar ahora.',1);return}
+  const t=num($('ceur').value),km=num($('ckm').value),det=$('det').value.trim();
+  if(t==null||isNaN(t)){say2('Pon el importe.',1);$('ceur').focus();return}
+  if(isNaN(km)){say2('Revisa los km: solo números.',1);return}
+  const rec={car,type:ctype,detail:det,date:$('cdate').value||today(),total:Math.round(t*100)/100,km:km?Math.round(km):null,next:$('cnext').value||null,note:$('cnote').value.trim(),ts:Date.now()};
+  $('save2').disabled=true;
+  try{
+    if(editing2){await db.collection('costs').doc(editing2).set(rec);say2('Cambios guardados.')}
+    else{await db.collection('costs').add(rec);say2('Guardado: '+rec.type+(rec.detail?' ('+rec.detail+')':'')+', '+f2.format(rec.total)+' €.')}
+    resetForm2();renderCosts();
+  }catch(err){say2(err?.code==='invalid_argument'?'No tienes permiso para guardar en esta app.':'No se pudo guardar. Inténtalo de nuevo.',1)}
+  finally{$('save2').disabled=false}
+});
+$('rows2').addEventListener('click',e=>{
+  const tr=e.target.closest('tr[data-id]');if(!tr)return;
+  const x=costs.find(r=>r.id===tr.dataset.id);if(!x)return;
+  editing2=x.id;ctype=x.type;$('det').value=x.detail||'';$('cnote').value=x.note||'';$('ceur').value=x.total!=null?String(x.total).replace('.',','):'';$('cdate').value=x.date;$('ckm').value=x.km||'';$('cnext').value=x.next||''
+  $('save2').textContent='Guardar cambios';$('cancel2').hidden=$('del2').hidden=false;say2('');renderCosts();
+  $('f2').scrollIntoView({behavior:'smooth',block:'start'});
+});
+$('cancel2').addEventListener('click',()=>{resetForm2();say2('');renderCosts()});
+$('del2').addEventListener('click',async()=>{
+  const b=$('del2');
+  if(!b.dataset.arm){b.dataset.arm=1;b.textContent='¿Seguro? Pulsa otra vez';return}
+  try{await db.collection('costs').doc(editing2).delete();resetForm2();say2('Gasto borrado.');renderCosts()}catch(_){say2('No se pudo borrar.',1)}
+});
+function csv2(){
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  return ['Coche;Fecha;Tipo;Detalle;Importe;Km;Próximo aviso;Nota',...[...costs].sort((a,b)=>a.car.localeCompare(b.car)||a.date.localeCompare(b.date)).map(x=>[x.car,x.date,x.type,q(x.detail),x.total!=null?f2.format(x.total):'',x.km??'',x.next??'',q(x.note)].join(';'))].join('\n');
+}
+let lastBk=null;
+function bkCheck(){const d=lastBk?days(lastBk):-999;$('bkr').hidden=!(loaded&&(all.length||costs.length)&&d<=-90)}
+async function markBk(){const t=today();lastBk=t;bkCheck();try{await db?.doc('meta/backup').set({last:t})}catch(_){}}
+$('bkr').addEventListener('click',()=>{const f=$('backup');f.scrollIntoView({behavior:'smooth',block:'center'});f.classList.remove('flash');void f.offsetWidth;f.classList.add('flash');setTimeout(()=>$('bk').focus({preventScroll:true}),400)});
+const bmsg=(t,bad)=>{$('bmsg').textContent=t;$('bmsg').style.color=bad?'var(--acc)':'var(--mute)'};
+async function give(name,data,label){
+  if(dls){try{await dls.save({filename:name,data});bmsg(label+' descargada.');if(name.endsWith('.json'))markBk();return}catch(e){if(e?.code==='cancelled'||e?.name==='AbortError'){bmsg('Descarga cancelada.');return}}}
+  try{await navigator.clipboard.writeText(data);if(name.endsWith('.json'))markBk();bmsg('No se pudo descargar aquí, así que la he copiado al portapapeles: pégala en un archivo de texto o una nota.')}catch(_){bmsg('No se pudo descargar ni copiar en esta vista.',1)}
+}
+$('bk').addEventListener('click',()=>{
+  const strip=({id,...r})=>({id,...r});
+  const data=JSON.stringify({app:'gasolina',version:1,fecha:today(),repostajes:all.map(strip),gastos:costs.map(strip)},null,1);
+  give('copia-gasolina-'+today()+'.json',data,'Copia ('+all.length+' repostajes y '+costs.length+' gastos)');
+});
+$('xl').addEventListener('click',()=>give('coches-'+today()+'.csv','\ufeff'+csv()+'\n\n'+csv2(),'Hoja para Excel'));
+let pending=null;
+$('rs').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const j=JSON.parse(await f.text());
+    const ok=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(id);
+    const F=(j.repostajes||[]).filter(x=>ok(x.id)&&CARS.includes(x.car)&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&isFinite(+x.km));
+    const C=(j.gastos||[]).filter(x=>ok(x.id)&&CARS.includes(x.car)&&TYPES.includes(x.type)&&/^\d{4}-\d\d-\d\d$/.test(x.date));
+    if(!F.length&&!C.length){bmsg('Ese archivo no parece una copia de esta app.',1);return}
+    pending={F,C};
+    bmsg('La copia tiene '+F.length+' repostajes y '+C.length+' gastos. Pulsa "Confirmar restauración" para añadirlos (lo que ya tienes no se borra).');
+    $('rsl').insertAdjacentHTML('afterend',' · <button class="lnk" id="rsok" type="button" style="color:var(--acc);font-weight:700">Confirmar restauración</button>');
+    $('rsok').addEventListener('click',restore,{once:true});
+  }catch(_){bmsg('No se pudo leer el archivo.',1)}
+});
+async function restore(){
+  const b=$('rsok');b.disabled=true;
+  if(!db||!pending){bmsg('No se puede restaurar ahora.',1);b.remove();return}
+  const {F,C}=pending;let n=0;const tot=F.length+C.length;
+  try{
+    for(const x of F){const {id,...r}=x;await db.collection('fills').doc(id).set({car:r.car,date:r.date,km:+r.km,litres:r.litres==null?null:+r.litres,total:r.total==null?null:+r.total,note:String(r.note||''),ts:Date.now()});n++;if(n%10===0)bmsg('Restaurando… '+n+' de '+tot)}
+    for(const x of C){const {id,...r}=x;await db.collection('costs').doc(id).set({car:r.car,type:r.type,detail:String(r.detail||''),date:r.date,total:r.total==null?null:+r.total,km:r.km==null?null:+r.km,next:r.next||null,note:String(r.note||''),ts:Date.now()});n++;if(n%10===0)bmsg('Restaurando… '+n+' de '+tot)}
+    bmsg('Copia restaurada: '+n+' registros.');
+  }catch(_){bmsg('Se paró a mitad ('+n+' de '+tot+'). Vuelve a intentarlo: no se duplicará nada.',1)}
+  pending=null;b.remove();
+}
+$('pics2').addEventListener('change',async e=>{
+  let files=[...e.target.files].slice(0,maxImg);e.target.value='';
+  if(!files.length||!sample)return;
+  $('thumbs2').innerHTML='';
+  for(const f of files){const im=new Image();im.alt='';im.src=URL.createObjectURL(f);$('thumbs2').append(im)}
+  $('pmsg2').textContent='Leyendo la factura… puede tardar unos segundos.';
+  const prompt=`Estas fotos son de una factura o ticket de un gasto de un coche (${car}) que no es gasolina: taller, ITV, lavado, neumáticos, seguro, etc.
+Extrae:
+- tipo: uno de ${JSON.stringify(TYPES)}. Revisión = mantenimiento periódico (aceite, filtros…). Ruedas = neumáticos. Limpieza = lavado. Reparación = arreglo de una avería. Otros = lo que no encaje.
+- detalle: qué se ha hecho, en pocas palabras (cadena vacía si no aporta nada).
+- importe: importe TOTAL pagado en euros (con IVA).
+- fecha: fecha de la factura en formato AAAA-MM-DD.
+- km: kilómetros del coche si aparecen en la factura.
+Responde solo con JSON así: {"tipo":"Revisión","detalle":"cambio de aceite y filtros","importe":185.4,"fecha":"2026-12-19","km":156800}. Usa null en lo que no se vea con claridad. Números con punto decimal.`;
+  try{
+    const r=await sample.json(prompt,{images:files,cache:false});
+    const n=v=>{const x=typeof v==='number'?v:num(v);return x!=null&&isFinite(x)&&x>0?x:null};
+    const got=[];
+    if(TYPES.includes(r?.tipo)){ctype=r.tipo;got.push('tipo')}
+    if(typeof r?.detalle==='string'&&r.detalle.trim()){$('det').value=r.detalle.trim().slice(0,120);detOpen=true;got.push('detalles')}
+    const t=n(r?.importe),km=n(r?.km);
+    if(t){$('ceur').value=String(t).replace('.',',');got.push('importe')}
+    if(km){$('ckm').value=Math.round(km);got.push('km')}
+    if(typeof r?.fecha==='string'&&/^\d{4}-\d\d-\d\d$/.test(r.fecha)){$('cdate').value=r.fecha;got.push('fecha')}
+    renderCosts();
+    $('pmsg2').textContent=got.length?'He rellenado: '+got.join(', ')+'. Revisa y pulsa Guardar.':'No he podido leer la factura. Prueba con una foto más nítida.';
+  }catch(err){
+    const c=err?.code;
+    $('pmsg2').textContent=c==='not_granted'||c==='sampling_disabled'?'No se ha permitido leer fotos en esta app.':c==='rate_limited'?'Demasiadas lecturas seguidas. Prueba en un rato.':c==='image_rejected'?'Esa foto no se puede leer. Prueba con otra (JPG o PNG).':'No he podido leer la factura. Inténtalo otra vez.';
+    if(c==='not_granted'||c==='sampling_disabled')$('photo2').classList.remove('on');
+  }
+});
+
+addEventListener('claude:export',e=>e.detail.setRows('#rows',CARS.flatMap(c=>derive(c).map(x=>({Coche:c,Fecha:x.date,Km:String(x.km),Litros:x.litres??'',Importe:x.total??'',Nota:x.note||''})))));
+
+resetForm();resetForm2();setView(view);render();
+
+(async()=>{
+  const timer=setTimeout(()=>{if(!loaded)$('status').textContent='No se pueden cargar los datos todavía…'},10000);
+  try{db=await window.claude?.use?.('db')}catch(_){db=null}
+  if(!db){clearTimeout(timer);$('status').textContent='Datos no disponibles en esta vista';return}
+  db.collection('fills').onSnapshot(s=>{
+    all=s.docs.map(d=>{const v=d.data();return{id:d.id,car:String(v.car),date:String(v.date),km:+v.km,litres:v.litres==null?null:+v.litres,total:v.total==null?null:+v.total,note:v.note?String(v.note):''}}).filter(x=>CARS.includes(x.car)&&/^\d{4}-\d\d-\d\d$/.test(x.date));
+    if(!s.metadata.fromCache){loaded=true;clearTimeout(timer);$('status').textContent=all.length+' repostajes';bkCheck()}
+    render();
+  },err=>{clearTimeout(timer);loaded=true;$('status').textContent='Error al cargar los datos';render()});
+  db.doc('meta/backup').onSnapshot(s=>{const v=s.exists?s.data().last:null;lastBk=typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)?v:null;if(!s.metadata.fromCache)bkCheck()},()=>{});
+  db.collection('costs').onSnapshot(s=>{
+    costs=s.docs.map(d=>{const v=d.data();return{id:d.id,car:String(v.car),type:String(v.type),detail:v.detail?String(v.detail):'',date:String(v.date),total:v.total==null?null:+v.total,km:v.km==null?null:+v.km,next:typeof v.next==='string'&&/^\d{4}-\d\d-\d\d$/.test(v.next)?v.next:null,note:v.note?String(v.note):''}}).filter(x=>CARS.includes(x.car)&&TYPES.includes(x.type)&&/^\d{4}-\d\d-\d\d$/.test(x.date));
+    renderCosts();
+  },()=>{});
+  (async()=>{try{sample=await window.claude?.use?.('sample');if(!sample)return;const lim=await sample.limits();if(lim?.images){maxImg=lim.images.maxCount||4;$('pics').accept=$('pics2').accept=lim.images.mediaTypes.join(',');$('photo').classList.add('on');$('photo2').classList.add('on')}}catch(_){}})();
+  try{dls=await window.claude?.use?.('downloads');}catch(_){}
+})();
+}
+</script>
+</body>
+</html>
