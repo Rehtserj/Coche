@@ -24,8 +24,8 @@ head = '''<link rel="manifest" href="manifest.webmanifest">
 '''
 out = out.replace('</title>\n', '</title>\n' + head, 1)
 assert 'shim.js' in out
-# 3) respetar la zona segura del iPhone a pantalla completa
-out = out.replace('name="viewport" content="width=device-width,initial-scale=1"', 'name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"', 1)
+# 3) respetar la zona segura del iPhone a pantalla completa y no dejar ampliar la página
+out = out.replace('name="viewport" content="width=device-width,initial-scale=1"', 'name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"', 1)
 out = out.replace('main{max-width:1100px;margin:0 auto;padding:12px}', 'main{max-width:1100px;margin:0 auto;padding:12px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}', 1)
 pathlib.Path('index.html').write_text(out, encoding='utf-8')
 print('index.html', len(out))
