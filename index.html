@@ -275,7 +275,7 @@ main{position:relative}label:has(>input[type=file]){position:relative;overflow:h
 <section class="card" style="margin-top:10px">
   <div class="tools">
     <h2 style="margin:0" id="htitle2">Historial de gastos · Yaris</h2>
-    <div class="btns"><select id="tfilter" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option></select></div>
+    <div class="btns"><button class="btn" id="plegar" type="button" disabled>Plegar todo</button><select id="tfilter" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option></select></div>
   </div>
   <div class="scroll">
     <table>
@@ -401,6 +401,7 @@ function renderCosts(){
     const op=!!x.detail&&abiertos.has(x.id),sel=editing2===x.id?' sel':'';
     return `<tr data-id="${esc(x.id)}" class="${op?'op':''}${sel}"><td>${fdate(x.date)}</td><td style="white-space:normal">${x.detail?`<button type="button" class="dv" aria-expanded="${op}" title="${op?'Ocultar':'Ver'} detalle">${esc(x.type)}</button>`:esc(x.type)}</td><td${ajeno(x)?' class="aj"':''}>${x.total!=null?f2.format(x.total)+' €':'–'}</td><td>${x.km?f0.format(x.km):'–'}</td><td>${x.next?fdate(x.next):'–'}</td><td class="note">${esc(x.note)}</td></tr>`+(op?`<tr data-id="${esc(x.id)}" class="dr${sel}"><td colspan="6">${esc(x.detail)}</td></tr>`:'')
   }).join('')||`<tr><td colspan="6" class="note">Aún no hay gastos${fv?' de este tipo':''} para este coche.</td></tr>`;
+  $('plegar').disabled=!$('rows2').querySelector('.op');
 }
 
 // el campo de detalle crece en alto para que se vea todo el texto
@@ -512,6 +513,10 @@ $('det').addEventListener('input',growDet);addEventListener('resize',growDet);
 $('det').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('f2').requestSubmit()}});
 $('tfilter').addEventListener('change',()=>{shown2=10;renderCosts()});
 $('more2').addEventListener('click',()=>{shown2+=10;renderCosts()});
+const plegar=()=>{if(abiertos.size){abiertos.clear();renderCosts()}};
+$('plegar').addEventListener('click',plegar);
+// en el móvil, salir de la app solo la deja en segundo plano: se pliega al ocultarse
+document.addEventListener('visibilitychange',()=>{if(document.hidden)plegar()});
 $('f2').addEventListener('submit',async e=>{
   e.preventDefault();
   if(!db){say2('Sin conexión con el almacén de datos: no se puede guardar ahora.',1);return}
