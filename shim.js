@@ -34,7 +34,17 @@
     fbApp = firebase.initializeApp(cfg);
     auth = firebase.auth();
     fs = firebase.firestore();
-    try { fs.enablePersistence({ synchronizeTabs: true }).catch(function () {}); } catch (_) {}
+    // si no se puede guardar en el aparato, la app avisa de que no se cierre con cambios sin subir
+    try { fs.enablePersistence({ synchronizeTabs: true }).catch(function () { window.cocheSinDisco = true; }); } catch (_) { window.cocheSinDisco = true; }
+    // al volver a la app, el iPhone puede dejar muerta la conexión anterior: se abre una nueva
+    var oculta = 0;
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { oculta = Date.now(); return; }
+      if (!oculta || Date.now() - oculta < 5000) return;
+      oculta = 0;
+      var on = function () { return fs.enableNetwork(); };
+      fs.disableNetwork().then(on, on).catch(function () {});
+    });
   }
 
   function showGate(msg) {

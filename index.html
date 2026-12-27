@@ -406,6 +406,13 @@ function renderCosts(){
 
 // el campo de detalle crece en alto para que se vea todo el texto
 function growDet(){const e=$('det');e.style.height='auto';e.style.height=e.scrollHeight?e.scrollHeight+e.offsetHeight-e.clientHeight+'px':''}
+// Los cambios quedan guardados en el aparato al momento, pero la promesa espera al servidor: con mala conexión no se bloquea el formulario
+async function subir(p,id,decir){
+  const pend=window.cocheSinDisco?' Falta subirlo: no cierres la app hasta que haya conexión.':' Se subirá en cuanto haya conexión.';let tarde=false;
+  p.then(()=>{const m=$(id);if(tarde&&m.textContent.endsWith(pend))m.textContent=m.textContent.slice(0,-pend.length)},()=>{if(tarde)decir('El último cambio no se ha podido guardar. Revisa el historial.',1)});
+  return Promise.race([p.then(()=>''),new Promise(r=>setTimeout(()=>{tarde=true;r(pend)},2000))]);
+}
+const subir1=p=>subir(p,'msg',say),subir2=p=>subir(p,'msg2',say2);
 function resetForm2(){editing2=null;detOpen=false;$('thumbs2').innerHTML='';$('pmsg2').textContent='';$('f2').reset();$('cdate').value=today();ctype='Revisión';$('save2').textContent='Guardar gasto';$('cancel2').hidden=$('del2').hidden=true;$('del2').textContent='Borrar';delete $('del2').dataset.arm}
 function say2(t,bad){$('msg2').textContent=t;$('msg2').style.color=bad?'var(--acc)':'var(--mute)'}
 
@@ -440,8 +447,8 @@ $('f').addEventListener('submit',async e=>{
   const rec={car,date,km:Math.round(km),litres:l==null?null:Math.round(l*100)/100,total:t==null?null:Math.round(t*100)/100,note:$('note').value.trim(),ts:Date.now()};
   $('save').disabled=true;
   try{
-    if(editing){await db.collection('fills').doc(editing).set(rec);say('Cambios guardados.')}
-    else{await db.collection('fills').add(rec);say('Guardado: '+f0.format(rec.km)+' km'+(rec.total!=null?', '+f2.format(rec.total)+' €':'')+'.')}
+    if(editing){const s=await subir1(db.collection('fills').doc(editing).set(rec));say('Cambios guardados.'+s)}
+    else{const s=await subir1(db.collection('fills').add(rec));say('Guardado: '+f0.format(rec.km)+' km'+(rec.total!=null?', '+f2.format(rec.total)+' €':'')+'.'+s)}
     resetForm();render();
   }catch(err){say(err?.code==='invalid_argument'?'No tienes permiso para guardar en esta app.':'No se pudo guardar. Inténtalo de nuevo.',1)}
   finally{$('save').disabled=false}
@@ -458,7 +465,7 @@ $('cancel').addEventListener('click',()=>{resetForm();say('');render()});
 $('del').addEventListener('click',async()=>{
   const b=$('del');
   if(!b.dataset.arm){b.dataset.arm=1;b.textContent='¿Seguro? Pulsa otra vez';return}
-  try{await db.collection('fills').doc(editing).delete();resetForm();say('Repostaje borrado.');render()}catch(_){say('No se pudo borrar.',1)}
+  try{const s=await subir1(db.collection('fills').doc(editing).delete());resetForm();say('Repostaje borrado.'+s);render()}catch(_){say('No se pudo borrar.',1)}
 });
 $('more').addEventListener('click',()=>{shown+=10;render()});
 
@@ -526,8 +533,8 @@ $('f2').addEventListener('submit',async e=>{
   const rec={car,type:ctype,detail:det,date:$('cdate').value||today(),total:Math.round(t*100)/100,km:km?Math.round(km):null,next:$('cnext').value||null,note:$('cnote').value.trim(),ts:Date.now()};
   $('save2').disabled=true;
   try{
-    if(editing2){await db.collection('costs').doc(editing2).set(rec);say2('Cambios guardados.')}
-    else{await db.collection('costs').add(rec);say2('Guardado: '+rec.type+(rec.detail?' ('+rec.detail+')':'')+', '+f2.format(rec.total)+' €'+(ajeno(rec)?' ('+ajeno(rec)+', no suma en tus gastos).':'.'))}
+    if(editing2){const s=await subir2(db.collection('costs').doc(editing2).set(rec));say2('Cambios guardados.'+s)}
+    else{const s=await subir2(db.collection('costs').add(rec));say2('Guardado: '+rec.type+(rec.detail?' ('+rec.detail+')':'')+', '+f2.format(rec.total)+' €'+(ajeno(rec)?' ('+ajeno(rec)+', no suma en tus gastos).':'.')+s)}
     resetForm2();renderCosts();
   }catch(err){say2(err?.code==='invalid_argument'?'No tienes permiso para guardar en esta app.':'No se pudo guardar. Inténtalo de nuevo.',1)}
   finally{$('save2').disabled=false}
@@ -544,7 +551,7 @@ $('cancel2').addEventListener('click',()=>{resetForm2();say2('');renderCosts()})
 $('del2').addEventListener('click',async()=>{
   const b=$('del2');
   if(!b.dataset.arm){b.dataset.arm=1;b.textContent='¿Seguro? Pulsa otra vez';return}
-  try{await db.collection('costs').doc(editing2).delete();resetForm2();say2('Gasto borrado.');renderCosts()}catch(_){say2('No se pudo borrar.',1)}
+  try{const s=await subir2(db.collection('costs').doc(editing2).delete());resetForm2();say2('Gasto borrado.'+s);renderCosts()}catch(_){say2('No se pudo borrar.',1)}
 });
 function csv2(){
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
