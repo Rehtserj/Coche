@@ -315,8 +315,8 @@ const NEEDDET=TYPES,KEYDET=['Reparación','Otros'];
 let detOpen=false,abiertos=new Set(),costs=[],editing2=null,ctype='Revisión',view=location.hash==='#gastos'?'gastos':'gasolina';
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const days=s=>Math.round((pd(s)-pd(today()))/864e5);
-// gastos con "Antiguo dueño" en la nota: salen en el historial y en los avisos, pero no suman en los totales
-const ajeno=x=>/antigu[oa]\s+duen[oa]/.test(String(x.note||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase());
+// gastos con "Antiguo dueño" o "seguro" en la nota (no son gasto propio): salen en el historial y en los avisos, pero no suman en los totales
+const ajeno=x=>{const n=String(x.note||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return /antigu[oa]\s+duen[oa]/.test(n)?'antiguo dueño':/\bseguro\b/.test(n)?'seguro':''};
 
 
 // derived rows for one car, sorted by km asc
@@ -527,7 +527,7 @@ $('f2').addEventListener('submit',async e=>{
   $('save2').disabled=true;
   try{
     if(editing2){await db.collection('costs').doc(editing2).set(rec);say2('Cambios guardados.')}
-    else{await db.collection('costs').add(rec);say2('Guardado: '+rec.type+(rec.detail?' ('+rec.detail+')':'')+', '+f2.format(rec.total)+' €'+(ajeno(rec)?' (antiguo dueño, no suma en tus gastos).':'.'))}
+    else{await db.collection('costs').add(rec);say2('Guardado: '+rec.type+(rec.detail?' ('+rec.detail+')':'')+', '+f2.format(rec.total)+' €'+(ajeno(rec)?' ('+ajeno(rec)+', no suma en tus gastos).':'.'))}
     resetForm2();renderCosts();
   }catch(err){say2(err?.code==='invalid_argument'?'No tienes permiso para guardar en esta app.':'No se pudo guardar. Inténtalo de nuevo.',1)}
   finally{$('save2').disabled=false}
