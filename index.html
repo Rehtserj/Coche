@@ -133,6 +133,9 @@ td{text-align:start;padding:5px 6px;border-bottom:1px solid var(--rule);white-sp
 th:first-child,td:first-child{text-align:start}
 tbody tr{cursor:pointer}tbody tr:hover{background:var(--fld)}
 tr.sel{background:var(--fld);box-shadow:inset 3px 0 var(--acc)}
+button.dv{font:inherit;color:inherit;background:none;border:0;display:block;width:100%;text-align:start;margin:-5px 0;padding:5px 0;min-height:30px;cursor:pointer}
+button.dv::after{content:'▾';color:var(--acc);font-weight:700;margin-inline-start:5px}button.dv[aria-expanded=true]::after{content:'▴'}
+tr.op td{border-bottom:0}tr.dr td{white-space:normal;overflow-wrap:anywhere;color:var(--mute);padding-top:0}
 td.aj{color:var(--mute);font-style:italic}
 td.note{color:var(--mute);font-size:12px;text-align:start;white-space:normal}
 .hi{color:var(--acc);font-weight:700}
@@ -305,7 +308,7 @@ let car='Yaris';try{const c=localStorage.getItem('gas-car');if(CARS.includes(c))
 let all=[],db=null,editing=null,shown=10,shown2=10,loaded=false;
 const TYPES=['Revisión','ITV','Limpieza','Ruedas','Reparación','Seguro','Otros'];
 const NEEDDET=TYPES,KEYDET=['Reparación','Otros'];
-let detOpen=false,costs=[],editing2=null,ctype='Revisión',view=location.hash==='#gastos'?'gastos':'gasolina';
+let detOpen=false,abiertos=new Set(),costs=[],editing2=null,ctype='Revisión',view=location.hash==='#gastos'?'gastos':'gasolina';
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const days=s=>Math.round((pd(s)-pd(today()))/864e5);
 // gastos con "Antiguo dueño" en la nota: salen en el historial y en los avisos, pero no suman en los totales
@@ -390,7 +393,10 @@ function renderCosts(){
   if(sel.options.length===1)sel.insertAdjacentHTML('beforeend',TYPES.map(t=>`<option>${t}</option>`).join(''));
   const rows=mine.filter(x=>!fv||x.type===fv).sort((a,b)=>b.date.localeCompare(a.date));
   $('more2').hidden=rows.length<=shown2;
-  $('rows2').innerHTML=rows.slice(0,shown2).map(x=>`<tr data-id="${esc(x.id)}" class="${editing2===x.id?'sel':''}"><td>${fdate(x.date)}</td><td style="text-align:start;white-space:normal">${esc(x.type)}${x.detail?' · '+esc(x.detail):''}</td><td${ajeno(x)?' class="aj"':''}>${x.total!=null?f2.format(x.total)+' €':'–'}</td><td>${x.km?f0.format(x.km):'–'}</td><td>${x.next?fdate(x.next):'–'}</td><td class="note">${esc(x.note)}</td></tr>`).join('')||`<tr><td colspan="6" class="note">Aún no hay gastos${fv?' de este tipo':''} para este coche.</td></tr>`;
+  $('rows2').innerHTML=rows.slice(0,shown2).map(x=>{
+    const op=!!x.detail&&abiertos.has(x.id),sel=editing2===x.id?' sel':'';
+    return `<tr data-id="${esc(x.id)}" class="${op?'op':''}${sel}"><td>${fdate(x.date)}</td><td style="white-space:normal">${x.detail?`<button type="button" class="dv" aria-expanded="${op}" title="${op?'Ocultar':'Ver'} detalle">${esc(x.type)}</button>`:esc(x.type)}</td><td${ajeno(x)?' class="aj"':''}>${x.total!=null?f2.format(x.total)+' €':'–'}</td><td>${x.km?f0.format(x.km):'–'}</td><td>${x.next?fdate(x.next):'–'}</td><td class="note">${esc(x.note)}</td></tr>`+(op?`<tr data-id="${esc(x.id)}" class="dr${sel}"><td colspan="6">${esc(x.detail)}</td></tr>`:'')
+  }).join('')||`<tr><td colspan="6" class="note">Aún no hay gastos${fv?' de este tipo':''} para este coche.</td></tr>`;
 }
 
 function resetForm2(){editing2=null;detOpen=false;$('thumbs2').innerHTML='';$('pmsg2').textContent='';$('f2').reset();$('cdate').value=today();ctype='Revisión';$('save2').textContent='Guardar gasto';$('cancel2').hidden=$('del2').hidden=true;$('del2').textContent='Borrar';delete $('del2').dataset.arm}
@@ -516,6 +522,7 @@ $('f2').addEventListener('submit',async e=>{
 $('rows2').addEventListener('click',e=>{
   const tr=e.target.closest('tr[data-id]');if(!tr)return;
   const x=costs.find(r=>r.id===tr.dataset.id);if(!x)return;
+  if(e.target.closest('.dv')){abiertos.has(x.id)?abiertos.delete(x.id):abiertos.add(x.id);renderCosts();$('rows2').querySelector(`tr[data-id="${CSS.escape(x.id)}"] .dv`)?.focus({preventScroll:true});return}
   editing2=x.id;ctype=x.type;$('det').value=x.detail||'';$('cnote').value=x.note||'';$('ceur').value=x.total!=null?String(x.total).replace('.',','):'';$('cdate').value=x.date;$('ckm').value=x.km||'';$('cnext').value=x.next||''
   $('save2').textContent='Guardar cambios';$('cancel2').hidden=$('del2').hidden=false;say2('');renderCosts();
   $('f2').scrollIntoView({behavior:'smooth',block:'start'});
