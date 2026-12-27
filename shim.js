@@ -34,6 +34,13 @@
     fbApp = firebase.initializeApp(cfg);
     auth = firebase.auth();
     fs = firebase.firestore();
+    // Safari 26.4+ (y todo iPhone) retiene las respuestas de la conexión continua: los cambios no se suben
+    // ni llegan los de otros. Con "long polling" cada respuesta se cierra y no se queda atascada.
+    // https://github.com/firebase/firebase-js-sdk/issues/9789
+    var ua = navigator.userAgent;
+    if (/AppleWebKit/.test(ua) && !/Chrome|Chromium|Android/.test(ua)) {
+      try { fs.settings({ experimentalForceLongPolling: true, experimentalAutoDetectLongPolling: false, merge: true }); } catch (_) {}
+    }
     // si no se puede guardar en el aparato, la app avisa de que no se cierre con cambios sin subir
     try { fs.enablePersistence({ synchronizeTabs: true }).catch(function () { window.cocheSinDisco = true; }); } catch (_) { window.cocheSinDisco = true; }
     // al volver a la app, el iPhone puede dejar muerta la conexión anterior: se abre una nueva
@@ -42,10 +49,34 @@
       if (document.hidden) { oculta = Date.now(); return; }
       if (!oculta || Date.now() - oculta < 5000) return;
       oculta = 0;
-      var on = function () { return fs.enableNetwork(); };
-      fs.disableNetwork().then(on, on).catch(function () {});
+      reconectar();
     });
   }
+
+  function reconectar() {
+    var on = function () { return fs.enableNetwork(); };
+    return fs.disableNetwork().then(on, on).catch(function () {});
+  }
+
+  // Mientras queden cambios sin subir lo dice al pie y reabre la conexión cada cierto tiempo
+  var vigilando = false, otra = false;
+  function vigilar() {
+    if (!fs) return;
+    if (vigilando) { otra = true; return; }
+    vigilando = true; otra = false;
+    var t = null, espera = 8000;
+    var aviso = function (s) { var e = $('pend'); if (e) e.textContent = s; };
+    var fin = function () { clearTimeout(t); aviso(''); vigilando = false; if (otra) vigilar(); };
+    var paso = function () {
+      aviso(' · Hay cambios sin subir');
+      if (!document.hidden && navigator.onLine !== false) reconectar();
+      espera = Math.min(espera * 2, 60000);
+      t = setTimeout(paso, espera);
+    };
+    t = setTimeout(paso, espera);
+    fs.waitForPendingWrites().then(fin, fin);
+  }
+  window.cocheVigilar = vigilar;
 
   function showGate(msg) {
     var g = $('gate');
@@ -77,7 +108,7 @@
     var p = $('sess');
     if (!p) {
       p = document.createElement('div'); p.id = 'sess';
-      p.innerHTML = '<span></span> · <button type="button" class="lnk" id="logout">Salir</button>';
+      p.innerHTML = '<span></span><span id="pend"></span> · <button type="button" class="lnk" id="logout">Salir</button>';
       f.appendChild(p);
       $('logout').addEventListener('click', function () { auth.signOut().then(function () { location.reload(); }); });
     }
@@ -92,14 +123,14 @@
       fs.doc('meta/backup').get().then(function () {
         var g = $('gate'); if (g) g.hidden = true;
         sessionLine(user);
-        resolveDb(fs);
+        resolveDb(fs); vigilar();
       }).catch(function (err) {
         if (err && err.code === 'permission-denied') {
           auth.signOut(); showGate('Esta cuenta no tiene acceso a los datos.');
         } else {
           // sin conexión: seguir con lo guardado en el móvil
           var g = $('gate'); if (g) g.hidden = true;
-          sessionLine(user); resolveDb(fs);
+          sessionLine(user); resolveDb(fs); vigilar();
         }
       });
     });
