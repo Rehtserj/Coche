@@ -409,6 +409,7 @@ function growDet(){const e=$('det');e.style.height='auto';e.style.height=e.scrol
 // Los cambios quedan guardados en el aparato al momento, pero la promesa espera al servidor: con mala conexión no se bloquea el formulario
 async function subir(p,id,decir){
   const pend=window.cocheSinDisco?' Falta subirlo: no cierres la app hasta que haya conexión.':' Se subirá en cuanto haya conexión.';let tarde=false;
+  window.cocheVigilar?.();
   p.then(()=>{const m=$(id);if(tarde&&m.textContent.endsWith(pend))m.textContent=m.textContent.slice(0,-pend.length)},()=>{if(tarde)decir('El último cambio no se ha podido guardar. Revisa el historial.',1)});
   return Promise.race([p.then(()=>''),new Promise(r=>setTimeout(()=>{tarde=true;r(pend)},2000))]);
 }
