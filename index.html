@@ -133,6 +133,7 @@ td{text-align:start;padding:5px 6px;border-bottom:1px solid var(--rule);white-sp
 th:first-child,td:first-child{text-align:start}
 tbody tr{cursor:pointer}tbody tr:hover{background:var(--fld)}
 tr.sel{background:var(--fld);box-shadow:inset 3px 0 var(--acc)}
+td.aj{color:var(--mute);font-style:italic}
 td.note{color:var(--mute);font-size:12px;text-align:start;white-space:normal}
 .hi{color:var(--acc);font-weight:700}
 .tools{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
@@ -307,6 +308,8 @@ const NEEDDET=TYPES,KEYDET=['Reparación','Otros'];
 let detOpen=false,costs=[],editing2=null,ctype='Revisión',view=location.hash==='#gastos'?'gastos':'gasolina';
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const days=s=>Math.round((pd(s)-pd(today()))/864e5);
+// gastos con "Antiguo dueño" en la nota: salen en el historial y en los avisos, pero no suman en los totales
+const ajeno=x=>/antigu[oa]\s+duen[oa]/.test(String(x.note||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase());
 
 
 // derived rows for one car, sorted by km asc
@@ -369,9 +372,9 @@ function renderCosts(){
   const av=Object.values(latest).filter(x=>x.next).map(x=>({...x,dd:days(x.next)})).filter(x=>x.dd<=30).sort((a,b)=>a.dd-b.dd);
   $('avisos').innerHTML=av.map(x=>`<span><b>${esc(x.type==='Otros'||x.type==='Reparación'?x.detail||x.type:x.type)} ${esc(x.car.toUpperCase())}</b> · ${x.dd<0?'vencido hace '+(-x.dd)+' días':x.dd===0?'hoy':x.dd===1?'mañana':'en '+x.dd+' días'} (${fdate(x.next)})</span>`).join('');
   // kpis
-  const yr=today().slice(0,4),mine=costs.filter(x=>x.car===car),cy=mine.filter(x=>x.date.startsWith(yr));
+  const yr=today().slice(0,4),mine=costs.filter(x=>x.car===car),own=mine.filter(x=>!ajeno(x)),cy=own.filter(x=>x.date.startsWith(yr));
   const maint=cy.reduce((s,x)=>s+(x.total||0),0),mo=new Date().getMonth()+1,ym=today().slice(0,7);
-  const cm=mine.filter(x=>x.date.startsWith(ym)).reduce((s,x)=>s+(x.total||0),0);
+  const cm=own.filter(x=>x.date.startsWith(ym)).reduce((s,x)=>s+(x.total||0),0);
   const k=[
     ['Gasto este mes',cm,v=>f2.format(v)+' €',MES[+ym.slice(5)-1]+' '+yr],
     ['Gastos en '+yr,maint,v=>f0.format(v)+' €',cy.length+(cy.length===1?' gasto':' gastos')+' · '+f0.format(maint/mo)+' €/mes'],
@@ -387,7 +390,7 @@ function renderCosts(){
   if(sel.options.length===1)sel.insertAdjacentHTML('beforeend',TYPES.map(t=>`<option>${t}</option>`).join(''));
   const rows=mine.filter(x=>!fv||x.type===fv).sort((a,b)=>b.date.localeCompare(a.date));
   $('more2').hidden=rows.length<=shown2;
-  $('rows2').innerHTML=rows.slice(0,shown2).map(x=>`<tr data-id="${esc(x.id)}" class="${editing2===x.id?'sel':''}"><td>${fdate(x.date)}</td><td style="text-align:start;white-space:normal">${esc(x.type)}${x.detail?' · '+esc(x.detail):''}</td><td>${x.total!=null?f2.format(x.total)+' €':'–'}</td><td>${x.km?f0.format(x.km):'–'}</td><td>${x.next?fdate(x.next):'–'}</td><td class="note">${esc(x.note)}</td></tr>`).join('')||`<tr><td colspan="6" class="note">Aún no hay gastos${fv?' de este tipo':''} para este coche.</td></tr>`;
+  $('rows2').innerHTML=rows.slice(0,shown2).map(x=>`<tr data-id="${esc(x.id)}" class="${editing2===x.id?'sel':''}"><td>${fdate(x.date)}</td><td style="text-align:start;white-space:normal">${esc(x.type)}${x.detail?' · '+esc(x.detail):''}</td><td${ajeno(x)?' class="aj"':''}>${x.total!=null?f2.format(x.total)+' €':'–'}</td><td>${x.km?f0.format(x.km):'–'}</td><td>${x.next?fdate(x.next):'–'}</td><td class="note">${esc(x.note)}</td></tr>`).join('')||`<tr><td colspan="6" class="note">Aún no hay gastos${fv?' de este tipo':''} para este coche.</td></tr>`;
 }
 
 function resetForm2(){editing2=null;detOpen=false;$('thumbs2').innerHTML='';$('pmsg2').textContent='';$('f2').reset();$('cdate').value=today();ctype='Revisión';$('save2').textContent='Guardar gasto';$('cancel2').hidden=$('del2').hidden=true;$('del2').textContent='Borrar';delete $('del2').dataset.arm}
@@ -505,7 +508,7 @@ $('f2').addEventListener('submit',async e=>{
   $('save2').disabled=true;
   try{
     if(editing2){await db.collection('costs').doc(editing2).set(rec);say2('Cambios guardados.')}
-    else{await db.collection('costs').add(rec);say2('Guardado: '+rec.type+(rec.detail?' ('+rec.detail+')':'')+', '+f2.format(rec.total)+' €.')}
+    else{await db.collection('costs').add(rec);say2('Guardado: '+rec.type+(rec.detail?' ('+rec.detail+')':'')+', '+f2.format(rec.total)+' €'+(ajeno(rec)?' (antiguo dueño, no suma en tus gastos).':'.'))}
     resetForm2();renderCosts();
   }catch(err){say2(err?.code==='invalid_argument'?'No tienes permiso para guardar en esta app.':'No se pudo guardar. Inténtalo de nuevo.',1)}
   finally{$('save2').disabled=false}
