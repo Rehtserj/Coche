@@ -39,10 +39,11 @@ h2{font-size:16px;margin:0 0 8px;line-height:1.2}
 .card{background:var(--panel);border-radius:10px;padding:14px;border:1px solid var(--rule)}
 form .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:8px}
 label{display:block;font-size:13px;color:var(--mute);font-weight:500}
-input{display:block;width:100%;margin-top:4px;font:inherit;font-size:17px;font-weight:700;color:var(--ink);background:var(--fld);border:2px solid transparent;border-radius:8px;padding:6px 10px;min-height:40px}
+input,textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:17px;font-weight:700;color:var(--ink);background:var(--fld);border:2px solid transparent;border-radius:8px;padding:6px 10px;min-height:40px}
 input[type=date]{font-size:16px}
 #note{font-size:15px;font-weight:400}
-input:focus{outline:none;border-color:var(--acc)}
+textarea{resize:none;overflow:hidden;line-height:1.35;overflow-wrap:anywhere}
+input:focus,textarea:focus{outline:none;border-color:var(--acc)}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .hint{font-size:12px;color:var(--mute);margin-top:2px;min-height:1.2em}
 .live{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:5px 0;margin:2px 0 8px}
@@ -110,7 +111,7 @@ main{padding-left:8px;padding-right:8px}
 h2,.fhead h2{font-size:15px}
 .fhead{flex-wrap:wrap;gap:6px}
 .photo label.pick,.photo button.pick{font-size:12px;min-height:28px;padding:2px 10px}
-input{font-size:15px;min-height:34px;padding:4px 8px}
+input,textarea{font-size:15px;min-height:34px;padding:4px 8px}
 input[type=date]{font-size:15px}
 form .row{gap:6px;margin-bottom:6px}
 .kpis{margin-bottom:8px}
@@ -241,7 +242,7 @@ main{position:relative}label:has(>input[type=file]){position:relative;overflow:h
     <form id="f2" autocomplete="off">
       <div class="chips" id="types" role="group" aria-label="Tipo de gasto"></div>
       <button type="button" class="dett" id="dett" hidden aria-expanded="false">+ Detalles</button>
-      <label id="detw" hidden style="margin-bottom:8px"><span id="detl">¿Qué se ha hecho?</span><input id="det" placeholder="Ej.: cambio de aceite, taller Pérez…"></label>
+      <label id="detw" hidden style="margin-bottom:8px"><span id="detl">¿Qué se ha hecho?</span><textarea id="det" rows="1" enterkeyhint="go" placeholder="Ej.: cambio de aceite, taller Pérez…"></textarea></label>
       <div class="row r3">
         <label>Importe €<input id="ceur" inputmode="decimal" placeholder="0,00"></label>
         <label>Km<input id="ckm" inputmode="numeric" placeholder="Opcional"></label>
@@ -361,14 +362,14 @@ function render(){
   renderCosts();
 }
 
-function setView(v){view=v;document.querySelectorAll('#vmenu button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));$('vgas').hidden=v!=='gasolina';$('vcost').hidden=v!=='gastos';$('h1t').textContent=v==='gastos'?'Gastos':'Gasolina';$('h1i').innerHTML=$('vmenu').querySelector(`[data-v=${v}] svg`).outerHTML}
+function setView(v){view=v;document.querySelectorAll('#vmenu button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));$('vgas').hidden=v!=='gasolina';$('vcost').hidden=v!=='gastos';$('h1t').textContent=v==='gastos'?'Gastos':'Gasolina';$('h1i').innerHTML=$('vmenu').querySelector(`[data-v=${v}] svg`).outerHTML;growDet()}
 function menu(o){$('vmenu').hidden=!o;$('h1').setAttribute('aria-expanded',o)}
 
 function renderCosts(){
   $('ftitle2').textContent=(editing2?'Editar gasto · ':'Nuevo gasto · ')+car.toUpperCase();
   $('htitle2').textContent='Historial de gastos · '+car.toUpperCase();
   $('types').innerHTML=TYPES.map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===ctype}">${t}</button>`).join('');
-  const nd=NEEDDET.includes(ctype),open=nd&&(detOpen||!!$('det').value);$('dett').hidden=!nd;$('dett').textContent=open?'− Quitar detalles':'+ Detalles';$('dett').setAttribute('aria-expanded',open);$('detw').hidden=!open;$('detl').textContent=ctype==='Reparación'?'¿Qué se ha reparado?':ctype==='Otros'?'¿Qué es?':'Detalle';
+  const nd=NEEDDET.includes(ctype),open=nd&&(detOpen||!!$('det').value);$('dett').hidden=!nd;$('dett').textContent=open?'− Quitar detalles':'+ Detalles';$('dett').setAttribute('aria-expanded',open);$('detw').hidden=!open;$('detl').textContent=ctype==='Reparación'?'¿Qué se ha reparado?':ctype==='Otros'?'¿Qué es?':'Detalle';growDet();
   // avisos: latest record per car+type with a next date
   const latest={};
   for(const x of [...costs].sort((a,b)=>a.date.localeCompare(b.date))){const k=x.car+'|'+x.type+(KEYDET.includes(x.type)?'|'+x.detail:'');latest[k]=x}
@@ -399,6 +400,8 @@ function renderCosts(){
   }).join('')||`<tr><td colspan="6" class="note">Aún no hay gastos${fv?' de este tipo':''} para este coche.</td></tr>`;
 }
 
+// el campo de detalle crece en alto para que se vea todo el texto
+function growDet(){const e=$('det');e.style.height='auto';e.style.height=e.scrollHeight?e.scrollHeight+e.offsetHeight-e.clientHeight+'px':''}
 function resetForm2(){editing2=null;detOpen=false;$('thumbs2').innerHTML='';$('pmsg2').textContent='';$('f2').reset();$('cdate').value=today();ctype='Revisión';$('save2').textContent='Guardar gasto';$('cancel2').hidden=$('del2').hidden=true;$('del2').textContent='Borrar';delete $('del2').dataset.arm}
 function say2(t,bad){$('msg2').textContent=t;$('msg2').style.color=bad?'var(--acc)':'var(--mute)'}
 
@@ -502,12 +505,14 @@ Responde solo con JSON así: {"km":123456,"litros":28.5,"importe":45.1,"precio_l
 
 $('types').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ctype=b.dataset.t;renderCosts()});
 $('dett').addEventListener('click',()=>{const o=!$('detw').hidden;if(o){detOpen=false;$('det').value=''}else detOpen=true;renderCosts();if(!o)$('det').focus()});
+$('det').addEventListener('input',growDet);addEventListener('resize',growDet);
+$('det').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('f2').requestSubmit()}});
 $('tfilter').addEventListener('change',()=>{shown2=10;renderCosts()});
 $('more2').addEventListener('click',()=>{shown2+=10;renderCosts()});
 $('f2').addEventListener('submit',async e=>{
   e.preventDefault();
   if(!db){say2('Sin conexión con el almacén de datos: no se puede guardar ahora.',1);return}
-  const t=num($('ceur').value),km=num($('ckm').value),det=$('det').value.trim();
+  const t=num($('ceur').value),km=num($('ckm').value),det=$('det').value.replace(/\s*\n\s*/g,' ').trim();
   if(t==null||isNaN(t)){say2('Pon el importe.',1);$('ceur').focus();return}
   if(isNaN(km)){say2('Revisa los km: solo números.',1);return}
   const rec={car,type:ctype,detail:det,date:$('cdate').value||today(),total:Math.round(t*100)/100,km:km?Math.round(km):null,next:$('cnext').value||null,note:$('cnote').value.trim(),ts:Date.now()};
