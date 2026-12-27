@@ -11,10 +11,11 @@
   var css = document.createElement('style');
   css.textContent =
     'html,body{overflow-x:hidden;max-width:100%;overscroll-behavior-x:none}main{overflow-x:hidden}' +
+    '*{touch-action:pan-x pan-y}' +
     '#gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}' +
     '#gate form{width:100%;max-width:340px;display:grid;gap:10px;text-align:center}' +
         '#gate h2{margin:0 0 6px;font-size:28px;font-weight:800;letter-spacing:-.02em}' +
-    '#gate input{font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--panel);color:var(--ink)}' +
+    '#gate input{font:inherit;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--panel);color:var(--ink)}' +
     '#gate button{font:inherit;font-weight:800;padding:12px;border:0;border-radius:10px;background:var(--acc);color:var(--onacc);cursor:pointer}' +
     '#gate p{margin:0;font-size:14px;color:var(--mute);min-height:1.4em}' +
     '.fhead .photo.on{display:flex;flex-direction:row;align-items:center;gap:6px}' +
@@ -23,6 +24,8 @@
     '.photo label.pick.icon{padding:2px 12px}.photo label.pick.icon svg{width:18px;height:18px}' +
     '.fhead{flex-wrap:nowrap!important}.photo.on{flex:none}';
   document.head.appendChild(css);
+  // la página no se amplía al pellizcar (Safari ignora user-scalable=no)
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
 
   // ---------- Firebase ----------
   var fbApp = null, auth = null, fs = null, dbReady, resolveDb;

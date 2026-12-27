@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Coche</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192-teja.png">
@@ -111,9 +111,12 @@ main{padding-left:8px;padding-right:8px}
 h2,.fhead h2{font-size:15px}
 .fhead{flex-wrap:wrap;gap:6px}
 .photo label.pick,.photo button.pick{font-size:12px;min-height:28px;padding:2px 10px}
-input,textarea{font-size:15px;min-height:34px;padding:4px 8px}
-input[type=date]{font-size:15px}
+/* 16px como mínimo: con menos, el iPhone amplía la página al tocar un campo */
+input,textarea,select,#note{font-size:16px}
+input,textarea{min-height:34px;padding:4px 8px}
+input[type=date]{font-size:16px;padding-left:4px;padding-right:4px}
 form .row{gap:6px;margin-bottom:6px}
+#f2 .r3{grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,1.25fr)}
 .kpis{margin-bottom:8px}
 .kpis div{padding:6px 10px;font-size:11px}
 .kpis b{font-size:17px}
